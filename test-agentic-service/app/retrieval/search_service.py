@@ -1,4 +1,4 @@
-"""오늘 뭐해? 검색/추천용 DuckDuckGo retrieval helpers."""
+"""함께 갈래 검색/추천용 DuckDuckGo/RAG retrieval helpers."""
 from __future__ import annotations
 
 import logging
@@ -47,16 +47,17 @@ _BOOKING_HINTS = (
 )
 
 _CATEGORY_KEYWORDS = {
+    "축제": ("축제", "페스티벌", "festival"),
     "전시": ("전시", "미술관", "아트", "갤러리", "museum", "exhibition"),
-    "카페": ("카페", "브런치", "디저트", "커피", "베이커리"),
-    "체험": ("체험", "공방", "클래스", "원데이", "워크숍", "만들기"),
-    "산책": ("산책", "공원", "호수", "강변", "둘레길", "코스"),
     "공연": ("공연", "연극", "뮤지컬", "콘서트", "라이브"),
-    "맛집": ("맛집", "식당", "레스토랑", "다이닝", "이자카야", "술집"),
-    "복합": ("복합", "몰", "플라자", "복합문화", "문화공간", "팝업"),
+    "체험": ("체험", "공방", "클래스", "원데이", "워크숍", "만들기", "프로그램"),
+    "박물관": ("박물관", "과학관", "기념관", "체험관"),
+    "식당": ("맛집", "식당", "레스토랑", "한식", "다이닝"),
+    "카페": ("카페", "브런치", "디저트", "커피", "베이커리"),
+    "복합": ("복합", "몰", "플라자", "복합문화", "문화공간", "팝업", "행사"),
 }
 
-_DEFAULT_CATEGORY_ORDER = ["전시", "카페", "체험", "산책", "공연", "맛집", "복합"]
+_DEFAULT_CATEGORY_ORDER = ["축제", "전시", "공연", "체험", "박물관", "식당", "카페", "복합"]
 
 
 def _get_env_int(name: str, default: int) -> int:
@@ -66,7 +67,7 @@ def _get_env_int(name: str, default: int) -> int:
         parsed = int(value)
         return parsed if parsed > 0 else default
     except ValueError:
-        logger.warning(f"[오늘 뭐해?] {name}={value} 파싱 실패. 기본값 {default} 사용")
+        logger.warning(f"[함께 갈래] {name}={value} 파싱 실패. 기본값 {default} 사용")
         return default
 
 
@@ -74,7 +75,7 @@ def _get_rag_mode() -> str:
     """RAG 모드 조회 (web | hybrid | vector). 기본값은 web."""
     mode = os.getenv("RAG_MODE", "web").strip().lower()
     if mode not in {"web", "hybrid", "vector"}:
-        logger.warning(f"[오늘 뭐해?] RAG_MODE={mode}는 지원되지 않아 web으로 대체합니다.")
+        logger.warning(f"[함께 갈래] RAG_MODE={mode}는 지원되지 않아 web으로 대체합니다.")
         return "web"
     return mode
 
@@ -196,7 +197,7 @@ def _score_result(
     score += 3.0 * _keyword_hits(title, _CATEGORY_KEYWORDS.get(_infer_category(title, body, href), ()))
     score += 1.5 * _keyword_hits(body, _CATEGORY_KEYWORDS.get(_infer_category(title, body, href), ()))
     score += 1.2 * _keyword_hits(normalized, _BOOKING_HINTS)
-    score += 0.8 * _keyword_hits(normalized, ("오늘", "추천", "갈만한", "데이트", "혼자", "비", "실내", "체험", "전시"))
+    score += 0.8 * _keyword_hits(normalized, ("추천", "갈만한", "가족", "부모님", "아이", "행사", "축제", "날씨", "지도", "식당", "실내", "체험", "전시"))
 
     for term in context_terms or []:
         normalized_term = _normalize_for_match(term)
@@ -311,13 +312,13 @@ def search_web(query: str, max_results: int = 5, retry: int = 2) -> List[Dict[st
     if not query:
         return []
 
-    logger.info(f"[오늘 뭐해? 검색 시작] query={query}, max_results={max_results}")
+    logger.info(f"[함께 갈래 검색 시작] query={query}, max_results={max_results}")
 
     for attempt in range(retry + 1):
         try:
             if attempt > 0:
                 delay = 2**attempt
-                logger.info(f"[오늘 뭐해? 검색 재시도] attempt={attempt}/{retry}, delay={delay}s")
+                logger.info(f"[함께 갈래 검색 재시도] attempt={attempt}/{retry}, delay={delay}s")
                 time.sleep(delay)
 
             with DDGS() as ddgs:
@@ -333,17 +334,17 @@ def search_web(query: str, max_results: int = 5, retry: int = 2) -> List[Dict[st
                     }
                 )
 
-            logger.info(f"[오늘 뭐해? 검색 완료] query={query}, results={len(formatted_results)}")
+            logger.info(f"[함께 갈래 검색 완료] query={query}, results={len(formatted_results)}")
             return formatted_results
         except Exception as exc:  # pragma: no cover - network failure path
             error_msg = str(exc)
             if "Ratelimit" in error_msg and attempt < retry:
-                logger.warning(f"[오늘 뭐해? 검색 RateLimit] retrying query={query}")
+                logger.warning(f"[함께 갈래 검색 RateLimit] retrying query={query}")
                 continue
-            logger.error(f"[오늘 뭐해? 검색 오류] query={query}, error={error_msg}")
+            logger.error(f"[함께 갈래 검색 오류] query={query}, error={error_msg}")
             return []
 
-    logger.error(f"[오늘 뭐해? 검색 실패] query={query}")
+    logger.error(f"[함께 갈래 검색 실패] query={query}")
     return []
 
 
@@ -410,7 +411,7 @@ def retrieve_with_vector(query: str, max_results: int = 5) -> List[Dict[str, str
             from app.retrieval.vector_store import retrieve
         return retrieve(query=query, k=max_results)
     except Exception as exc:
-        logger.warning(f"[오늘 뭐해?] 벡터 검색 사용 불가: {exc}")
+        logger.warning(f"[함께 갈래] 벡터 검색 사용 불가: {exc}")
         return []
 
 
@@ -420,7 +421,7 @@ def search_with_context(query: str, max_results: int = 5) -> str:
     if not query:
         return ""
 
-    logger.info(f"[오늘 뭐해? 컨텍스트 검색] query={query}")
+    logger.info(f"[함께 갈래 컨텍스트 검색] query={query}")
     rag_mode = _get_rag_mode()
     vector_results: List[Dict[str, str]] = []
     web_results: List[Dict[str, str]] = []
@@ -452,7 +453,7 @@ def search_web_tool(query: str, max_results: int = 5) -> str:
 
 @tool("search_outing_context")
 def search_outing_context_tool(query: str, max_results: int = 5) -> str:
-    """오늘 뭐해? 상황 검색용 컨텍스트를 반환한다."""
+    """함께 갈래 가족 행사 검색용 컨텍스트를 반환한다."""
     query = _normalize_whitespace(query)
     if not query:
         return "검색어가 비어 있습니다."

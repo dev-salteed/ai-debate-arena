@@ -146,7 +146,7 @@ def load_knowledge_documents(
     """지식 데이터(JSON/Markdown)를 Document 리스트로 로드한다."""
     data_dir = Path(data_dir)
     if not data_dir.exists():
-        logger.warning(f"[오늘 뭐해?] 지식 데이터 폴더 없음: {data_dir}")
+        logger.warning(f"[함께 갈래] 지식 데이터 폴더 없음: {data_dir}")
         return []
 
     documents: List[Document] = []
@@ -167,7 +167,7 @@ def load_knowledge_documents(
                 )
                 documents.extend(docs)
         except Exception as exc:  # pragma: no cover - data path fallback
-            logger.error(f"[오늘 뭐해?] JSON 로딩 실패: {json_file} ({exc})")
+            logger.error(f"[함께 갈래] JSON 로딩 실패: {json_file} ({exc})")
 
     for md_file in md_files:
         try:
@@ -179,10 +179,10 @@ def load_knowledge_documents(
             )
             documents.extend(docs)
         except Exception as exc:  # pragma: no cover - data path fallback
-            logger.error(f"[오늘 뭐해?] Markdown 로딩 실패: {md_file} ({exc})")
+            logger.error(f"[함께 갈래] Markdown 로딩 실패: {md_file} ({exc})")
 
     logger.info(
-        f"[오늘 뭐해?] 지식 문서 로드 완료: {len(documents)}개 "
+        f"[함께 갈래] 지식 문서 로드 완료: {len(documents)}개 "
         f"(json={len(json_files)}, md={len(md_files)})"
     )
     return documents

@@ -42,7 +42,7 @@ def load_vector_store(force_reload: bool = False) -> Optional[FAISS]:
         return _vector_store
 
     if not _index_exists():
-        logger.warning(f"[오늘 뭐해?] 인덱스 파일이 없습니다: {INDEX_DIR / (INDEX_NAME + '.faiss')}")
+        logger.warning(f"[함께 갈래] 인덱스 파일이 없습니다: {INDEX_DIR / (INDEX_NAME + '.faiss')}")
         return None
 
     try:
@@ -53,10 +53,10 @@ def load_vector_store(force_reload: bool = False) -> Optional[FAISS]:
             embeddings=embeddings,
             allow_dangerous_deserialization=True,
         )
-        logger.info("[오늘 뭐해?] 인덱스 로드 완료")
+        logger.info("[함께 갈래] 인덱스 로드 완료")
         return _vector_store
     except Exception as exc:  # pragma: no cover - optional path
-        logger.error(f"[오늘 뭐해?] 인덱스 로드 실패: {exc}")
+        logger.error(f"[함께 갈래] 인덱스 로드 실패: {exc}")
         return None
 
 
@@ -75,7 +75,7 @@ def build_vector_index(
     vector_store = FAISS.from_documents(documents=documents, embedding=embeddings)
     vector_store.save_local(folder_path=str(index_dir), index_name=index_name)
 
-    logger.info(f"[오늘 뭐해?] 인덱스 저장 완료: {index_dir} ({len(documents)}개 문서)")
+    logger.info(f"[함께 갈래] 인덱스 저장 완료: {index_dir} ({len(documents)}개 문서)")
     return len(documents)
 
 
@@ -93,7 +93,7 @@ def retrieve(query: str, k: int = 4) -> List[Dict[str, str]]:
     try:
         results = store.similarity_search_with_score(query=query, k=max(1, k))
     except Exception as exc:  # pragma: no cover - optional path
-        logger.error(f"[오늘 뭐해?] 검색 실패: {exc}")
+        logger.error(f"[함께 갈래] 검색 실패: {exc}")
         return []
 
     formatted: List[Dict[str, str]] = []
@@ -119,5 +119,5 @@ def retrieve(query: str, k: int = 4) -> List[Dict[str, str]]:
             }
         )
 
-    logger.info(f"[오늘 뭐해?] 벡터 검색 완료: {len(formatted)}개")
+    logger.info(f"[함께 갈래] 벡터 검색 완료: {len(formatted)}개")
     return formatted

@@ -1,4 +1,4 @@
-"""오늘 뭐해? 애플리케이션 패키지 초기화."""
+"""함께 갈래 애플리케이션 패키지 초기화."""
 from __future__ import annotations
 
 import sys

@@ -1,4 +1,4 @@
-"""LangGraph workflow for the 오늘 뭐해? service."""
+"""LangGraph workflow for the 함께 갈래 service."""
 from __future__ import annotations
 
 from langgraph.checkpoint.memory import MemorySaver

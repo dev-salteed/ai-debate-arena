@@ -15,7 +15,7 @@ except ModuleNotFoundError:  # pragma: no cover - import path fallback
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build local FAISS index for 오늘 뭐해?")
+    parser = argparse.ArgumentParser(description="Build local FAISS index for 함께 갈래")
     parser.add_argument(
         "--data-dir",
         type=str,

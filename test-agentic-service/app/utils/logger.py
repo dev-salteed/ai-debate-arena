@@ -1,9 +1,9 @@
-"""Logging helpers for the 오늘 뭐해? service."""
+"""Logging helpers for the 함께 갈래 service."""
 import logging
 import sys
 
 
-def setup_logger(name: str = "today_what", level: int = logging.INFO) -> logging.Logger:
+def setup_logger(name: str = "together_go", level: int = logging.INFO) -> logging.Logger:
     """
     로거 설정
     

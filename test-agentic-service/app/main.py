@@ -1,4 +1,4 @@
-"""오늘 뭐해? - 상황형 활동 추천 Streamlit UI."""
+"""함께 갈래 - 가족 맞춤 행사 추천 Streamlit UI."""
 from __future__ import annotations
 
 import html
@@ -18,51 +18,51 @@ logging.basicConfig(
     datefmt='%Y-%m-%d %H:%M:%S',
 )
 
-LOGGER = logging.getLogger("today_what.ui")
+LOGGER = logging.getLogger("together_go.ui")
 
-COMPANION_OPTIONS = ["상관없음", "혼자", "썸", "연인", "친구", "가족"]
+COMPANION_OPTIONS = ["상관없음", "가족", "부모님", "아이", "3대 가족", "연인", "친구", "혼자"]
 WEATHER_OPTIONS = ["상관없음", "맑음", "비", "흐림", "눈"]
 TIME_SLOT_OPTIONS = ["상관없음", "오전", "오후", "저녁", "하루 종일"]
 BUDGET_OPTIONS = ["상관없음", "가볍게", "보통", "여유"]
 MOBILITY_OPTIONS = ["상관없음", "도보 위주", "대중교통", "택시 가능"]
-REGION_PRESETS = ["서울", "성수", "홍대", "부산", "해운대", "제주", "서귀포"]
+REGION_PRESETS = ["서울", "서울 근교", "경기", "부산", "해운대", "제주", "수원"]
 
 SCENARIO_PRESETS = [
     {
-        "label": "비 오는 날 데이트",
-        "today_what_query": "비 오는 날 썸 타는 사람이랑 갈만한 곳 추천해줘",
-        "today_what_region": "서울",
-        "today_what_companion": "썸",
-        "today_what_weather": "비",
-        "today_what_time_slot": "저녁",
-        "today_what_budget_level": "보통",
-        "today_what_mobility": "대중교통",
-    },
-    {
-        "label": "혼자 조용히",
-        "today_what_query": "혼자 조용하게 전시나 카페 가고 싶어",
-        "today_what_region": "서울",
-        "today_what_companion": "혼자",
+        "label": "부모님과 서울 근교",
+        "today_what_query": "이번 주 토요일에 80대 부모님과 서울 근교에서 오래 걷지 않고 갈 만한 행사 추천해줘. 점심 먹기 좋은 곳도 알려줘",
+        "today_what_region": "서울 근교",
+        "today_what_companion": "부모님",
         "today_what_weather": "상관없음",
-        "today_what_time_slot": "오후",
-        "today_what_budget_level": "가볍게",
+        "today_what_time_slot": "하루 종일",
+        "today_what_budget_level": "보통",
         "today_what_mobility": "도보 위주",
     },
     {
-        "label": "친구랑 가볍게",
-        "today_what_query": "친구랑 전시 보고 카페 가고 저녁까지 보낼 곳 추천해줘",
-        "today_what_region": "홍대",
-        "today_what_companion": "친구",
-        "today_what_weather": "맑음",
-        "today_what_time_slot": "오후",
+        "label": "초등학생 체험형",
+        "today_what_query": "초등학생 딸과 다음 주말에 갈 만한 체험형 행사를 추천해줘. 교육적이면 좋고 아이가 좋아할 식당도 알려줘",
+        "today_what_region": "서울",
+        "today_what_companion": "아이",
+        "today_what_weather": "상관없음",
+        "today_what_time_slot": "하루 종일",
         "today_what_budget_level": "보통",
         "today_what_mobility": "대중교통",
     },
     {
-        "label": "주말 코스",
-        "today_what_query": "주말에 전시, 카페, 체험이 이어지는 코스 추천해줘",
-        "today_what_region": "성수",
-        "today_what_companion": "연인",
+        "label": "비 오는 날 실내",
+        "today_what_query": "비 오는 날 가족과 무리 없이 갈 실내 행사와 주변 식당을 추천해줘",
+        "today_what_region": "서울",
+        "today_what_companion": "가족",
+        "today_what_weather": "비",
+        "today_what_time_slot": "하루 종일",
+        "today_what_budget_level": "보통",
+        "today_what_mobility": "대중교통",
+    },
+    {
+        "label": "3대 가족 하루",
+        "today_what_query": "3대 가족이 이번 주말에 갈 만한 행사와 점심, 카페 휴식까지 하루 일정으로 추천해줘",
+        "today_what_region": "서울",
+        "today_what_companion": "3대 가족",
         "today_what_weather": "상관없음",
         "today_what_time_slot": "하루 종일",
         "today_what_budget_level": "보통",
@@ -112,7 +112,7 @@ def _ensure_session_defaults() -> None:
         "today_what_enable_rag": True,
         "today_what_query": "",
         "today_what_region": "서울",
-        "today_what_companion": "상관없음",
+        "today_what_companion": "가족",
         "today_what_weather": "상관없음",
         "today_what_time_slot": "상관없음",
         "today_what_budget_level": "상관없음",
@@ -160,7 +160,7 @@ def _compose_fallback_query(
         parts.append(f"{budget_level} 예산")
     if mobility != "상관없음":
         parts.append(mobility)
-    parts.append("오늘 뭐할지 추천")
+    parts.append("가족 행사와 하루 일정 추천")
     return " ".join(part for part in parts if part).strip()
 
 
@@ -299,7 +299,7 @@ def _normalize_plan(state: Dict[str, Any]) -> Dict[str, Any]:
             continue
         recommendation = {
             "name": _normalize_text(item.get("name") or item.get("title") or f"추천 {idx + 1}", f"추천 {idx + 1}"),
-            "category": _normalize_text(item.get("category"), "활동"),
+            "category": _normalize_text(item.get("category"), "행사"),
             "area": _normalize_text(item.get("area"), state.get("region", "")),
             "why_fit": _normalize_text(item.get("why_fit") or item.get("reason"), "상황에 잘 맞는 후보예요."),
             "indoor_outdoor": _normalize_text(item.get("indoor_outdoor") or item.get("mode"), "상관없음"),
@@ -307,6 +307,13 @@ def _normalize_plan(state: Dict[str, Any]) -> Dict[str, Any]:
             "best_for": _normalize_text(item.get("best_for") or item.get("best_match"), "상관없음"),
             "source_url": _normalize_text(item.get("source_url") or item.get("url"), ""),
             "reservation_url": _normalize_text(item.get("reservation_url") or item.get("booking_url"), ""),
+            "fit_score": item.get("fit_score", 0),
+            "family_fit": _normalize_text(item.get("family_fit"), ""),
+            "accessibility_notes": _normalize_text(item.get("accessibility_notes"), ""),
+            "meal_suggestion": _normalize_text(item.get("meal_suggestion"), ""),
+            "weather_notes": _normalize_text(item.get("weather_notes"), ""),
+            "map_search_hint": _normalize_text(item.get("map_search_hint"), ""),
+            "caution_notes": _clean_list(item.get("caution_notes")),
         }
         recommendations.append(recommendation)
     normalized["recommendations"] = recommendations
@@ -367,24 +374,21 @@ def _render_style() -> None:
         """
         <style>
         :root {
-            --bg: #f5efe7;
-            --bg-alt: #efe5d8;
-            --surface: rgba(255, 252, 247, 0.88);
-            --surface-strong: #fffaf4;
-            --text: #1f2933;
-            --muted: #5d676f;
-            --line: rgba(31, 41, 51, 0.10);
-            --accent: #335c52;
-            --accent-2: #d87c57;
-            --accent-soft: rgba(51, 92, 82, 0.12);
-            --shadow: 0 18px 45px rgba(31, 41, 51, 0.10);
+            --bg: #f7f7f2;
+            --bg-alt: #eef1ea;
+            --surface: rgba(255, 255, 250, 0.92);
+            --surface-strong: #ffffff;
+            --text: #172033;
+            --muted: #647084;
+            --line: rgba(23, 32, 51, 0.12);
+            --accent: #566f61;
+            --accent-2: #c29a45;
+            --accent-soft: rgba(86, 111, 97, 0.12);
+            --shadow: 0 16px 34px rgba(23, 32, 51, 0.09);
         }
 
         .stApp {
-            background:
-                radial-gradient(circle at top left, rgba(216, 124, 87, 0.14), transparent 24%),
-                radial-gradient(circle at top right, rgba(51, 92, 82, 0.12), transparent 28%),
-                linear-gradient(180deg, #faf5ed 0%, #f5efe7 55%, #efe4d6 100%);
+            background: linear-gradient(180deg, #fbfbf7 0%, #f7f7f2 56%, #eef1ea 100%);
             color: var(--text);
         }
 
@@ -393,8 +397,8 @@ def _render_style() -> None:
         }
 
         section[data-testid="stSidebar"] {
-            background: linear-gradient(180deg, #f8f1e6 0%, #f3e8da 100%);
-            border-right: 1px solid rgba(31, 41, 51, 0.08);
+            background: linear-gradient(180deg, #ffffff 0%, #f0f3ed 100%);
+            border-right: 1px solid rgba(23, 32, 51, 0.10);
         }
 
         .block-container {
@@ -404,7 +408,7 @@ def _render_style() -> None:
         }
 
         h1, h2, h3, h4 {
-            letter-spacing: -0.035em;
+            letter-spacing: 0;
             color: var(--text);
         }
 
@@ -414,16 +418,16 @@ def _render_style() -> None:
 
         .hero-shell {
             padding: 1.35rem 1.4rem 1.1rem;
-            border-radius: 28px;
-            background: linear-gradient(180deg, rgba(255, 250, 243, 0.96) 0%, rgba(255, 250, 243, 0.78) 100%);
-            border: 1px solid rgba(31, 41, 51, 0.08);
+            border-radius: 8px;
+            background: linear-gradient(180deg, rgba(255, 255, 250, 0.98) 0%, rgba(246, 248, 242, 0.90) 100%);
+            border: 1px solid rgba(23, 32, 51, 0.10);
             box-shadow: var(--shadow);
             margin-bottom: 1rem;
         }
 
         .hero-kicker {
             text-transform: uppercase;
-            letter-spacing: 0.18em;
+            letter-spacing: 0.12em;
             color: var(--accent);
             font-size: 0.72rem;
             margin-bottom: 0.35rem;
@@ -448,7 +452,7 @@ def _render_style() -> None:
         .panel-card {
             background: var(--surface);
             border: 1px solid var(--line);
-            border-radius: 24px;
+            border-radius: 8px;
             box-shadow: var(--shadow);
             padding: 1rem 1rem 0.95rem;
             backdrop-filter: blur(14px);
@@ -529,7 +533,7 @@ def _render_style() -> None:
         .summary-card {
             background: var(--surface-strong);
             border: 1px solid rgba(31, 41, 51, 0.08);
-            border-radius: 22px;
+            border-radius: 8px;
             box-shadow: 0 12px 35px rgba(31, 41, 51, 0.08);
             padding: 1rem 1rem 0.95rem;
         }
@@ -562,8 +566,8 @@ def _render_style() -> None:
             padding: 0.28rem 0.65rem;
             font-size: 0.76rem;
             background: rgba(216, 124, 87, 0.12);
-            color: #a54f2d;
-            border: 1px solid rgba(216, 124, 87, 0.18);
+            color: #7a5c1f;
+            border: 1px solid rgba(194, 154, 69, 0.24);
             margin-bottom: 0.6rem;
         }
 
@@ -614,7 +618,7 @@ def _render_style() -> None:
         div[data-testid="stButton"] > button {
             border-radius: 999px;
             border: 1px solid rgba(31, 41, 51, 0.10);
-            background: linear-gradient(180deg, #ffffff 0%, #f5eee6 100%);
+            background: linear-gradient(180deg, #ffffff 0%, #f1f3ec 100%);
             color: var(--text);
             font-weight: 650;
             box-shadow: 0 10px 24px rgba(31, 41, 51, 0.08);
@@ -701,7 +705,7 @@ def _render_sidebar() -> None:
     with st.sidebar:
         st.markdown('<div class="panel-card compact">', unsafe_allow_html=True)
         st.markdown('<div class="card-title">실행 옵션</div>', unsafe_allow_html=True)
-        st.markdown('<div class="card-subtitle">thread_id 이어하기와 RAG 사용 여부를 정합니다.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="card-subtitle">thread_id 이어하기와 DuckDuckGo/RAG 검색 사용 여부를 정합니다.</div>', unsafe_allow_html=True)
 
         continue_disabled = st.session_state.today_what_plan_state is None
         st.checkbox(
@@ -719,7 +723,7 @@ def _render_sidebar() -> None:
         st.checkbox(
             "DuckDuckGo 검색(RAG) 사용",
             key="today_what_enable_rag",
-            help="검색 기반 최신 정보를 함께 반영합니다.",
+            help="행사, 날씨, 지도, 식당 정보를 별도 API 없이 검색으로만 반영합니다.",
         )
         if st.session_state.today_what_thread_id:
             st.caption(f"마지막 thread_id: `{st.session_state.today_what_thread_id}`")
@@ -730,7 +734,7 @@ def _render_sidebar() -> None:
         st.markdown(
             """
             <div class="card-subtitle">
-            오늘의 상황만 적으면, 활동 후보와 일정 흐름, 예약 가능한 링크까지 한 번에 정리합니다.
+            가족 구성과 날짜를 적으면, 행사 후보와 식사/휴식 흐름, 검색 확인 링크를 한 번에 정리합니다.
             </div>
             """,
             unsafe_allow_html=True,
@@ -738,9 +742,9 @@ def _render_sidebar() -> None:
         st.markdown(
             """
             <ul style="margin: 0 0 0 1.1rem; padding: 0; color: var(--text);">
-              <li>자연어 한 줄로 입력</li>
-              <li>상황 선택 칩으로 빠르게 보정</li>
-              <li>추천 카드 + 타임라인 + 링크 패널로 출력</li>
+              <li>가족 구성과 기간을 자연어로 입력</li>
+              <li>행사, 날씨, 지도, 식당은 DuckDuckGo/RAG 검색만 사용</li>
+              <li>추천 카드 + 일정표 + 확인 메모로 출력</li>
             </ul>
             """,
             unsafe_allow_html=True,
@@ -764,11 +768,11 @@ def _render_hero() -> None:
     st.markdown(
         """
         <div class="hero-shell">
-          <div class="hero-kicker">오늘 뭐해?</div>
-          <h1 class="hero-title">오늘 할 일, 한 번에 고르기</h1>
+          <div class="hero-kicker">함께 갈래</div>
+          <h1 class="hero-title">가족에게 맞는 행사와 하루 일정</h1>
           <p class="hero-copy">
-            자연어로 상황을 넣으면, 비슷한 선택지를 뒤져보지 않아도
-            바로 실행 가능한 추천 카드와 동선, 링크를 묶어서 보여줍니다.
+            가족 구성원, 날짜, 지역을 적으면 DuckDuckGo/RAG 검색 기준으로
+            행사, 날씨, 지도 확인 포인트, 식당과 휴식 시간을 함께 묶어 보여줍니다.
           </p>
         </div>
         """,
@@ -781,13 +785,13 @@ def _render_input_area() -> None:
 
     with left_col:
         st.markdown('<div class="panel-card">', unsafe_allow_html=True)
-        st.markdown('<div class="card-title">프롬프트</div>', unsafe_allow_html=True)
-        st.markdown('<div class="card-subtitle">오늘의 분위기나 요청을 자연스럽게 적어주세요.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="card-title">가족 나들이 요청</div>', unsafe_allow_html=True)
+        st.markdown('<div class="card-subtitle">동반 가족, 날짜, 지역, 원하는 행사나 식사 조건을 자연스럽게 적어주세요.</div>', unsafe_allow_html=True)
         st.text_area(
-            "오늘 뭐할지",
+            "함께 갈래 요청",
             key="today_what_query",
             height=160,
-            placeholder="예: 비 오는 날 썸 타는 사람이랑 갈만한 곳 추천해줘",
+            placeholder="예: 이번 주 토요일에 80대 부모님과 서울 근교에서 오래 걷지 않고 갈 행사 추천해줘",
             label_visibility="collapsed",
         )
         st.markdown(
@@ -795,18 +799,18 @@ def _render_input_area() -> None:
             unsafe_allow_html=True,
         )
         st.markdown("<div style='height: 0.75rem;'></div>", unsafe_allow_html=True)
-        _render_chip_grid("상황 프리셋", SCENARIO_PRESETS, "scenario_preset", columns_per_row=2)
+        _render_chip_grid("가족 시나리오", SCENARIO_PRESETS, "scenario_preset", columns_per_row=2)
         st.markdown("</div>", unsafe_allow_html=True)
 
     with right_col:
         st.markdown('<div class="panel-card">', unsafe_allow_html=True)
-        st.markdown('<div class="card-title">상황 선택</div>', unsafe_allow_html=True)
-        st.markdown('<div class="card-subtitle">칩과 셀렉트로 상황을 빠르게 정리합니다.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="card-title">조건 선택</div>', unsafe_allow_html=True)
+        st.markdown('<div class="card-subtitle">검색 기준이 되는 지역, 가족 구성, 이동 조건을 보정합니다.</div>', unsafe_allow_html=True)
 
         st.text_input(
             "지역",
             key="today_what_region",
-            placeholder="서울 / 성수 / 해운대 / 제주",
+            placeholder="서울 / 서울 근교 / 해운대 / 제주",
             help="검색의 중심이 되는 기준 지역입니다.",
         )
         st.markdown('<div style="height: 0.4rem;"></div>', unsafe_allow_html=True)
@@ -827,9 +831,9 @@ def _render_input_area() -> None:
                     )
 
         st.markdown('<div style="height: 0.35rem;"></div>', unsafe_allow_html=True)
-        st.selectbox("동행", COMPANION_OPTIONS, key="today_what_companion")
-        st.selectbox("날씨", WEATHER_OPTIONS, key="today_what_weather")
-        st.selectbox("시간대", TIME_SLOT_OPTIONS, key="today_what_time_slot")
+        st.selectbox("가족 구성", COMPANION_OPTIONS, key="today_what_companion")
+        st.selectbox("날씨 조건", WEATHER_OPTIONS, key="today_what_weather")
+        st.selectbox("일정 시간대", TIME_SLOT_OPTIONS, key="today_what_time_slot")
         st.selectbox("예산 감도", BUDGET_OPTIONS, key="today_what_budget_level")
         st.selectbox("이동 방식", MOBILITY_OPTIONS, key="today_what_mobility")
         st.markdown("</div>", unsafe_allow_html=True)
@@ -837,7 +841,7 @@ def _render_input_area() -> None:
 
 def _render_submit_area() -> bool:
     st.markdown("<div style='height: 0.8rem;'></div>", unsafe_allow_html=True)
-    return st.button("오늘 뭐할지 추천받기", type="primary", use_container_width=True)
+    return st.button("함께 갈 행사 추천받기", type="primary", use_container_width=True)
 
 
 def _render_status_strip(state: Dict[str, Any], continued: bool) -> None:
@@ -889,11 +893,11 @@ def _render_summary_card(plan: Dict[str, Any]) -> None:
 
 def _render_recommendations(plan: Dict[str, Any]) -> None:
     recommendations = plan.get("recommendations", [])
-    st.markdown('<div class="section-title">추천 카드</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-subtitle">상황에 맞는 곳을 3~5개 정도로 추려 보여줍니다.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title">가족 행사 추천 카드</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-subtitle">가족 적합도와 식사/날씨/지도 확인 포인트를 함께 보여줍니다.</div>', unsafe_allow_html=True)
 
     if not recommendations:
-        st.info("아직 추천 카드가 비어 있어요. 프롬프트를 조금 더 구체적으로 바꾸거나 RAG를 켜보세요.")
+        st.info("아직 추천 카드가 비어 있어요. 가족 구성, 날짜, 지역을 조금 더 구체적으로 바꾸거나 RAG를 켜보세요.")
         return
 
     cols = st.columns(2, gap="large")
@@ -914,13 +918,17 @@ def _render_recommendations(plan: Dict[str, Any]) -> None:
             st.markdown(
                 f"""
                 <div class="recommend-card">
-                  <div class="recommend-badge">{_escape(recommendation.get('category', '활동'))}</div>
+                  <div class="recommend-badge">{_escape(recommendation.get('category', '행사'))} · 적합도 {_escape(recommendation.get('fit_score', 0))}</div>
                   <h4>{_escape(recommendation.get('name', '추천 장소'))}</h4>
                   <p><strong>지역:</strong> {_escape(recommendation.get('area', ''))}</p>
                   <p><strong>실내/야외:</strong> {_escape(recommendation.get('indoor_outdoor', '상관없음'))}</p>
                   <p><strong>예산:</strong> {_escape(recommendation.get('estimated_cost', '상관없음'))}</p>
-                  <p><strong>어울리는 상황:</strong> {_escape(recommendation.get('best_for', '상관없음'))}</p>
+                  <p><strong>가족 구성:</strong> {_escape(recommendation.get('best_for', '상관없음'))}</p>
                   <p style="margin-top:0.55rem; color: var(--muted);">{_escape(recommendation.get('why_fit', ''))}</p>
+                  <p><strong>가족 적합도:</strong> {_escape(recommendation.get('family_fit', ''))}</p>
+                  <p><strong>식사 제안:</strong> {_escape(recommendation.get('meal_suggestion', ''))}</p>
+                  <p><strong>날씨 확인:</strong> {_escape(recommendation.get('weather_notes', ''))}</p>
+                  <p><strong>지도 검색:</strong> {_escape(recommendation.get('map_search_hint', ''))}</p>
                   {link_block}
                 </div>
                 """,
@@ -929,8 +937,8 @@ def _render_recommendations(plan: Dict[str, Any]) -> None:
 
 
 def _render_timeline(plan: Dict[str, Any]) -> None:
-    st.markdown('<div class="section-title" style="margin-top: 0.4rem;">타임라인</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-subtitle">시간대별로 어떻게 움직이면 좋은지 한 번에 보이게 정리합니다.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title" style="margin-top: 0.4rem;">하루 일정표</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-subtitle">오전, 점심, 오후, 휴식 흐름으로 무리 없게 정리합니다.</div>', unsafe_allow_html=True)
     timeline = plan.get("timeline", [])
     if not timeline:
         st.info("일정 타임라인이 아직 비어 있어요.")
@@ -944,7 +952,7 @@ def _render_timeline(plan: Dict[str, Any]) -> None:
               <div class="timeline-badge">{_escape(item.get('time', '시간대'))}</div>
               <div class="timeline-row">
                 <div>
-                  <div class="timeline-time">{_escape(item.get('title', '활동'))}</div>
+                  <div class="timeline-time">{_escape(item.get('title', '일정'))}</div>
                   <div style="color: var(--muted); margin-top: 0.25rem;">{_escape(item.get('location', ''))}</div>
                 </div>
                 <div>
@@ -960,8 +968,8 @@ def _render_timeline(plan: Dict[str, Any]) -> None:
 
 
 def _render_links_and_notes(plan: Dict[str, Any]) -> None:
-    st.markdown('<div class="section-title">링크 / 메모</div>', unsafe_allow_html=True)
-    st.markdown('<div class="section-subtitle">예약 가능한 링크와 함께 참고 메모를 모았습니다.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-title">검색 링크 / 확인 메모</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-subtitle">출처 링크와 방문 전 확인해야 할 내용을 모았습니다.</div>', unsafe_allow_html=True)
 
     route_summary = plan.get("route_summary")
     fallback_option = plan.get("fallback_option")
@@ -971,7 +979,7 @@ def _render_links_and_notes(plan: Dict[str, Any]) -> None:
     st.markdown(
         f"""
         <div class="link-card">
-          <div class="link-badge">이동 요약</div>
+          <div class="link-badge">동선 요약</div>
           <p>{_escape(route_summary or '아직 경로 요약이 비어 있어요.')}</p>
           <p style="margin-top:0.7rem; color: var(--muted);"><strong>대체 플랜:</strong> {_escape(fallback_option or '대체 플랜이 없으면 검색 범위를 넓혀 다시 제안합니다.')}</p>
         </div>
@@ -1077,7 +1085,7 @@ def _reset_current_result() -> None:
 def main() -> None:
     """메인 애플리케이션."""
     st.set_page_config(
-        page_title="오늘 뭐해?",
+        page_title="함께 갈래",
         page_icon="🧭",
         layout="wide",
         initial_sidebar_state="expanded",
@@ -1102,7 +1110,7 @@ def main() -> None:
         root_logger = logging.getLogger()
         root_logger.addHandler(handler)
         try:
-            with st.spinner("오늘의 상황을 읽고 추천을 정리하는 중..."):
+            with st.spinner("가족 조건과 검색 컨텍스트를 읽고 추천을 정리하는 중..."):
                 final_state = _run_workflow(
                     user_query=st.session_state.today_what_query,
                     region=st.session_state.today_what_region,
@@ -1117,9 +1125,9 @@ def main() -> None:
             if final_state:
                 st.session_state.today_what_plan_state = final_state
                 st.session_state.today_what_messages = list(final_state.get("messages", []))
-                st.success("추천 결과를 정리했어요.")
+                st.success("가족 행사 추천 결과를 정리했어요.")
         except Exception as exc:  # pragma: no cover - UI runtime safety
-            LOGGER.exception("오늘 뭐해? workflow execution failed")
+            LOGGER.exception("함께 갈래 workflow execution failed")
             st.error(f"추천 생성 중 오류가 발생했습니다: {exc}")
         finally:
             root_logger.removeHandler(handler)
@@ -1143,7 +1151,7 @@ def main() -> None:
                   <p><strong>thread_id</strong></p>
                   <p style="color: var(--muted); word-break: break-all;">{_escape(st.session_state.today_what_thread_id or '미생성')}</p>
                   <p style="margin-top:0.7rem;"><strong>검색 모드</strong></p>
-                  <p style="color: var(--muted);">{'DuckDuckGo 검색 사용' if st.session_state.today_what_enable_rag else '검색 없이 실행'}</p>
+                  <p style="color: var(--muted);">{'DuckDuckGo/RAG 검색 사용' if st.session_state.today_what_enable_rag else '검색 없이 실행'}</p>
                   <p style="margin-top:0.7rem;"><strong>메시지 수</strong></p>
                   <p style="color: var(--muted);">{len(final_state.get('messages', []))}개</p>
                 </div>
@@ -1163,11 +1171,11 @@ def main() -> None:
             st.markdown(
                 f"""
                 <div class="memory-card">
-                  <div class="card-title">원하는 다음 단계</div>
+                  <div class="card-title">다음 조정</div>
                   <p style="color: var(--muted);">{_escape(plan.get('follow_up_prompt'))}</p>
                   <div style="margin-top:0.8rem; display:flex; gap:0.45rem; flex-wrap:wrap;">
                     <span class="meta-pill">지역 변경</span>
-                    <span class="meta-pill">분위기 변경</span>
+                    <span class="meta-pill">가족 구성 변경</span>
                     <span class="meta-pill">이어하기</span>
                   </div>
                 </div>
@@ -1193,9 +1201,9 @@ def main() -> None:
         st.markdown(
             """
             <ul style="margin: 0 0 0 1.1rem; color: var(--text);">
-              <li>비 오는 날 데이트</li>
-              <li>혼자 조용한 카페와 전시</li>
-              <li>친구랑 가볍게 보낼 저녁 코스</li>
+              <li>80대 부모님과 무리 없는 서울 근교 행사</li>
+              <li>초등학생 자녀와 체험형 교육 행사</li>
+              <li>3대 가족이 함께 갈 하루 일정</li>
             </ul>
             """,
             unsafe_allow_html=True,

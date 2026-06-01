@@ -1,4 +1,4 @@
-"""오늘 뭐해? retrieval helpers."""
+"""함께 갈래 retrieval helpers."""
 from .search_service import (
     dedupe_results,
     format_search_results,

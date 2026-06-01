@@ -15,29 +15,32 @@ class PlannerAndResponseTests(unittest.TestCase):
     def test_planner_creates_required_final_plan_keys(self):
         planner = PlannerAgent(enable_rag=True)
         state = {
-            "user_query": "비 오는 날 성수에서 데이트 뭐해?",
-            "region": "성수",
-            "companion": "썸",
+            "user_query": "80대 부모님과 서울 근교에서 무리 없이 갈 행사 추천해줘",
+            "region": "서울 근교",
+            "companion": "부모님",
             "weather": "비",
-            "time_slot": "저녁",
+            "time_slot": "하루 종일",
             "budget_level": "보통",
             "mobility": "대중교통",
             "parsed_context": {
-                "region": "성수",
-                "companion": "썸",
+                "region": "서울 근교",
+                "companion": "부모님",
                 "weather": "비",
-                "time_slot": "저녁",
+                "time_slot": "하루 종일",
                 "budget_level": "보통",
                 "mobility": "대중교통",
-                "keywords": ["전시", "카페"],
-                "search_context": "=== 웹 검색 결과 ===\n성수 실내 데이트에 좋은 전시 공간과 카페가 함께 언급됩니다.",
+                "keywords": ["행사", "전시"],
+                "family_type": "elderly_parents",
+                "date_hints": ["이번 주 토요일"],
+                "meal_preference": "조용한 점심 식당",
+                "search_context": "=== 웹 검색 결과 ===\n서울 근교 실내 전시와 조용한 한식당이 함께 언급됩니다.",
             },
             "search_queries": [],
             "raw_search_results": [],
             "curated_candidates": [
-                {"name": "전시 A", "category": "전시", "area": "성수", "why_fit": "실내 데이트에 좋아요", "reservation_url": "https://a"},
-                {"name": "카페 B", "category": "카페", "area": "성수", "why_fit": "대화하기 좋아요", "reservation_url": ""},
-                {"name": "체험 C", "category": "체험", "area": "성수", "why_fit": "함께 하기 좋아요", "reservation_url": "https://c"},
+                {"name": "전시 A", "category": "전시", "area": "서울 근교", "why_fit": "부모님과 실내 관람하기 좋아요", "meal_suggestion": "주변 조용한 점심 식당 검색", "reservation_url": "https://a"},
+                {"name": "한식당 B", "category": "식당", "area": "서울 근교", "why_fit": "점심과 휴식에 좋아요", "meal_suggestion": "조용한 한식당 검색", "reservation_url": ""},
+                {"name": "박물관 C", "category": "박물관", "area": "서울 근교", "why_fit": "이동 부담이 적어요", "meal_suggestion": "근처 카페 검색", "reservation_url": "https://c"},
             ],
             "final_plan": {},
             "decision_memory": [],
@@ -56,6 +59,8 @@ class PlannerAndResponseTests(unittest.TestCase):
         self.assertIn("route_summary", final_plan)
         self.assertIn("booking_links", final_plan)
         self.assertGreaterEqual(len(final_plan["timeline"]), 3)
+        self.assertTrue(any("점심" in item["title"] or "점심" in item["detail"] for item in final_plan["timeline"]))
+        self.assertIn("지도 검색", final_plan["route_summary"])
         self.assertIn("PLANNER_PROMPT", "\n".join(new_state["decision_memory"]))
         self.assertIn("role_prompt=Planner", new_state["messages"][-1]["content"])
         self.assertTrue(any("검색 컨텍스트 반영" in note for note in final_plan["notes"]))
@@ -63,17 +68,17 @@ class PlannerAndResponseTests(unittest.TestCase):
     def test_response_composer_fills_missing_structure(self):
         composer = ResponseComposerAgent(enable_rag=True)
         state = {
-            "user_query": "오늘 뭐해?",
+            "user_query": "가족과 갈 만한 행사 추천해줘",
             "region": "서울",
-            "companion": "혼자",
+            "companion": "가족",
             "weather": "상관없음",
             "time_slot": "오후",
             "budget_level": "가볍게",
             "mobility": "도보 위주",
-            "parsed_context": {"region": "서울", "companion": "혼자", "weather": "상관없음", "time_slot": "오후"},
+            "parsed_context": {"region": "서울", "companion": "가족", "weather": "상관없음", "time_slot": "오후"},
             "search_queries": [],
             "raw_search_results": [],
-            "curated_candidates": [{"name": "서울 카페 코스", "category": "카페", "area": "서울", "why_fit": "혼자 머물기 좋음", "source_url": "https://example.com"}],
+            "curated_candidates": [{"name": "서울 가족 행사", "category": "전시", "area": "서울", "why_fit": "가족과 보기 좋음", "source_url": "https://example.com"}],
             "final_plan": {"summary": "가볍게 갈 만한 곳을 골랐어요."},
             "decision_memory": [],
             "constraints_memory": {},
@@ -87,6 +92,8 @@ class PlannerAndResponseTests(unittest.TestCase):
 
         self.assertTrue(new_state["completed"])
         self.assertGreaterEqual(len(final_plan["recommendations"]), 3)
+        self.assertIn("family_fit", final_plan["recommendations"][0])
+        self.assertIn("map_search_hint", final_plan["recommendations"][0])
         self.assertGreaterEqual(len(final_plan["timeline"]), 3)
         self.assertIn("follow_up_prompt", final_plan)
         self.assertEqual(final_plan["prompt_strategy"]["role"], "Response Composer")

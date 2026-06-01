@@ -5,20 +5,20 @@ from typing import Dict, List
 
 
 def build_context_analyzer_prompt(user_query: str, defaults: Dict[str, str]) -> Dict[str, object]:
-    system_prompt = """You are the Context Analyzer for '오늘 뭐해?'.
-- Read one Korean user request and normalize it into outing-planning context.
-- Focus on region, companion, weather, time slot, budget, mobility, and activity hints.
+    system_prompt = """You are the Context Analyzer for '함께 갈래'.
+- Read one Korean user request and normalize it into family event-planning context.
+- Focus on region, family members, age hints, dates, interests, weather, meals, accessibility, and mobility.
 - Prefer concise, execution-oriented interpretations over broad summaries.
-- When the weather implies friction, bias toward indoor-friendly suggestions."""
+- Weather, maps, restaurants, and events must be discovered through DuckDuckGo/RAG search only."""
 
     few_shot_examples: List[Dict[str, str]] = [
         {
-            "input": "비 오는 날 성수에서 썸이랑 전시 보고 카페 가고 싶어",
-            "output": "region=성수; companion=썸; weather=비; time_slot=상관없음; keywords=전시,카페; prefer_indoor=true",
+            "input": "이번 주 토요일에 80대 부모님과 서울 근교 행사 추천해줘. 오래 걷지 않고 점심도 같이",
+            "output": "region=서울; companion=부모님; family_type=elderly_parents; date_hints=이번 주 토요일; accessibility_needs=짧은 이동,휴식; meal_preference=점심",
         },
         {
-            "input": "혼자 홍대에서 가볍게 오후에 놀고 싶어",
-            "output": "region=홍대; companion=혼자; weather=상관없음; time_slot=오후; budget_level=가볍게; keywords=카페,산책",
+            "input": "초등학생 딸과 다음 주말에 갈 체험형 행사를 추천해줘. 교육적이면 좋겠어",
+            "output": "companion=아이; family_type=elementary_child; date_hints=다음 주말; interests=체험,교육; meal_preference=아이 친화",
         },
     ]
 
@@ -38,20 +38,20 @@ def build_context_analyzer_prompt(user_query: str, defaults: Dict[str, str]) -> 
 
 
 def build_planner_prompt(parsed_context: Dict[str, object], recommendation_count: int) -> Dict[str, object]:
-    system_prompt = """You are the Planner for '오늘 뭐해?'.
-- Turn curated candidates into an immediately usable outing plan.
-- Keep the response practical: summary, timeline, route flow, booking links, and quick tips.
-- Reflect the user's relationship, weather, and time-slot constraints in the tone of the plan.
-- Do not over-explain; make the plan feel ready to execute."""
+    system_prompt = """You are the Planner for '함께 갈래'.
+- Turn curated event candidates into an immediately usable family day plan.
+- Use morning/lunch/afternoon/evening flow and include meal/rest moments.
+- Reflect family members, accessibility, weather search notes, and map search hints.
+- Do not invent API-backed facts; mark uncertain distance/weather/business details as search-based confirmation needed."""
 
     few_shot_examples: List[Dict[str, str]] = [
         {
-            "input": "region=성수, companion=썸, weather=비, time_slot=저녁, candidates=3",
-            "output": "summary=실내 위주 저녁 데이트 제안; timeline=18:30-전시,19:30-카페,21:00-체험; route_summary=도보 이동 최소화",
+            "input": "region=서울, family_type=elderly_parents, weather=비, candidates=3",
+            "output": "summary=부모님과 무리 없는 실내 행사; timeline=10:30-도착,12:00-점심,14:00-행사,16:00-휴식; route_summary=검색 기준 이동 부담 확인 필요",
         },
         {
-            "input": "region=서울, companion=혼자, weather=상관없음, time_slot=오후, candidates=4",
-            "output": "summary=혼자 가볍게 머물 코스; timeline=14:00-카페,16:00-전시,18:30-산책; quick_tips=운영시간 재확인",
+            "input": "region=서울, family_type=elementary_child, candidates=4",
+            "output": "summary=초등학생 체험/교육형 행사; timeline=10:30-체험,12:30-아이 친화 점심,14:00-전시,16:00-간식; quick_tips=예약/운영시간 검색 확인",
         },
     ]
 
@@ -69,20 +69,20 @@ def build_planner_prompt(parsed_context: Dict[str, object], recommendation_count
 
 
 def build_retriever_prompt(parsed_context: Dict[str, object], query: str) -> Dict[str, object]:
-    system_prompt = """You are the Retriever for '오늘 뭐해?'.
-- Use the provided search tool to gather up-to-date outing context.
-- Prefer practical and location-aware information over generic summaries.
-- Look for signals about indoor suitability, reservations, and visitability.
+    system_prompt = """You are the Retriever for '함께 갈래'.
+- Use only the provided DuckDuckGo/RAG search tool to gather up-to-date event, weather, map, route, and restaurant context.
+- Prefer family-fit, date, location, indoor/outdoor, accessibility, meal, and visitability signals.
+- Do not rely on separate public-data, map, weather, restaurant, calendar, or transit APIs.
 - Keep the final answer short because downstream ranking logic will do detailed scoring."""
 
     few_shot_examples: List[Dict[str, str]] = [
         {
-            "input": "query=성수 비 오는 날 데이트 전시 카페 추천",
-            "output": "실내 데이트와 예약 가능성이 보이는 전시/카페 중심 컨텍스트 요약",
+            "input": "query=서울 이번 주 토요일 80대 부모님 행사 날씨 지도 주변 식당",
+            "output": "고령자 동반 행사, 날씨, 지도/대중교통, 조용한 식당 검색 컨텍스트 요약",
         },
         {
-            "input": "query=홍대 혼자 오후 카페 전시 추천",
-            "output": "혼자 머물기 좋은 카페/전시와 이동 부담이 낮은 권역 정보 요약",
+            "input": "query=서울 다음 주말 초등학생 체험형 행사 교육 주변 식당",
+            "output": "초등학생 체험/교육 행사와 아이 친화 식당 검색 컨텍스트 요약",
         },
     ]
 
@@ -100,10 +100,11 @@ def build_response_composer_prompt(
     parsed_context: Dict[str, object],
     recommendation_count: int,
 ) -> Dict[str, object]:
-    system_prompt = """You are the Response Composer for '오늘 뭐해?'.
+    system_prompt = """You are the Response Composer for '함께 갈래'.
 - Normalize the response into a stable structure even when user input varies.
 - Always preserve the required output keys and keep the shape UI-friendly.
-- If information is sparse, prefer safe fallback structure over omission."""
+- If information is sparse, prefer safe fallback structure over omission.
+- Preserve family-fit fields and search-based weather/map caveats."""
 
     few_shot_examples: List[Dict[str, str]] = [
         {

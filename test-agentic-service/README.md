@@ -1,13 +1,13 @@
-# 오늘 뭐해?
+# 함께 갈래
 
-`오늘 뭐해?`는 사용자의 자연어 요청을 바탕으로 상황을 해석하고, DuckDuckGo 검색 결과를 정제해 3~5개의 활동 추천과 바로 실행 가능한 동선형 일정을 만들어주는 에이전틱 서비스입니다.
+`함께 갈래`는 가족 구성원, 날짜, 지역, 이동 조건을 바탕으로 국내 행사와 식당/카페, 날씨/지도 확인 포인트, 하루 일정표를 함께 제안하는 에이전틱 서비스입니다.
 
 ## 핵심 경험
-- 한 줄 입력으로 `지역 + 동행 + 날씨 + 시간대 + 예산 + 이동 방식`을 함께 해석합니다.
-- DuckDuckGo 기반 멀티쿼리 검색으로 전시, 카페, 체험, 산책, 공연, 맛집 후보를 수집합니다.
-- 광고성/중복 링크를 줄이고 예약 가능성까지 고려해 추천 카드를 3~5개로 정리합니다.
-- 추천 결과를 타임라인, 권역 중심 동선, 예약 링크 묶음으로 재구성합니다.
-- Streamlit UI와 FastAPI API 모두 같은 LangGraph 워크플로우를 사용합니다.
+- 한 줄 입력으로 `가족 구성 + 기간 + 지역 + 관심사 + 이동/식사 조건`을 해석합니다.
+- DuckDuckGo/RAG 기반 멀티쿼리 검색만 사용해 행사, 날씨, 지도, 식당 정보를 수집합니다.
+- 별도 공공데이터, 지도, 날씨, 식당 API 클라이언트는 사용하지 않습니다.
+- 고령자 동반, 초등학생 동반, 3대 가족 등 가족 유형별 적합도와 주의사항을 계산합니다.
+- 추천 카드, 오전/점심/오후/휴식 일정표, 출처/예약 링크, 방문 전 확인 메모를 제공합니다.
 
 ## 워크플로우
 ```text
@@ -43,16 +43,23 @@ User Input
 - `indoor_outdoor`
 - `estimated_cost`
 - `best_for`
+- `fit_score`
+- `family_fit`
+- `accessibility_notes`
+- `meal_suggestion`
+- `weather_notes`
+- `map_search_hint`
+- `caution_notes`
 - `source_url`
 - `reservation_url`
 
 ## 기술 구성
 - LangGraph: 상태 그래프와 멀티스텝 라우팅
 - LangChain Core / OpenAI: 선택적 LLM 및 tool-call 기반 확장 지점
-- DuckDuckGo Search: 실시간 검색 수집
+- DuckDuckGo Search: 행사, 날씨, 지도, 식당 검색 수집
+- FAISS: 선택적 로컬 지식 검색 유틸
 - Streamlit: 탐색형 UI
 - FastAPI: API 엔드포인트
-- FAISS: 선택적 로컬 지식 검색 유틸
 
 ## API
 ### `GET /api/health`
@@ -61,16 +68,21 @@ User Input
 ```
 
 ### `POST /api/plan`
+### `POST /recommend/events`
 요청 예시:
 ```json
 {
-  "user_query": "비 오는 날 성수에서 데이트 뭐해?",
-  "region": "성수",
-  "companion": "썸",
-  "weather": "비",
-  "time_slot": "저녁",
+  "user_query": "이번 주 토요일에 80대 부모님과 서울 근교에서 오래 걷지 않고 갈 만한 행사 추천해줘",
+  "region": "서울 근교",
+  "companion": "부모님",
+  "weather": "상관없음",
+  "time_slot": "하루 종일",
   "budget_level": "보통",
-  "mobility": "대중교통",
+  "mobility": "도보 위주",
+  "family_members": ["80대 부모님"],
+  "date_range": "이번 주 토요일",
+  "interests": ["전시", "체험"],
+  "meal_preference": "조용한 점심 식당",
   "enable_rag": true,
   "thread_id": null
 }
@@ -105,5 +117,3 @@ cd test-agentic-service
 cd test-agentic-service
 ./venv/bin/python -m unittest discover -s tests -v
 ```
-
-현재 기준 회귀 테스트는 23개이며 모두 통과합니다.

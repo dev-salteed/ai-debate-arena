@@ -1,9 +1,9 @@
-"""State definitions for the 오늘 뭐해? service."""
+"""State definitions for the 함께 갈래 service."""
 from __future__ import annotations
 
 from typing import Dict, List, Literal, Optional, TypedDict
 
-CompanionType = Literal["혼자", "썸", "연인", "친구", "가족", "상관없음"]
+CompanionType = Literal["혼자", "썸", "연인", "친구", "가족", "부모님", "아이", "3대 가족", "상관없음"]
 WeatherType = Literal["맑음", "비", "흐림", "눈", "상관없음"]
 TimeSlotType = Literal["오전", "오후", "저녁", "하루 종일", "상관없음"]
 BudgetLevelType = Literal["여유", "보통", "가볍게", "상관없음"]
@@ -22,10 +22,10 @@ class AgentType:
     def to_korean(cls, role: str) -> str:
         mapping = {
             cls.SUPERVISOR: "총괄",
-            cls.CONTEXT_ANALYZER: "상황 분석",
-            cls.RETRIEVER: "검색 수집",
-            cls.CURATOR: "후보 큐레이션",
-            cls.PLANNER: "일정 설계",
+            cls.CONTEXT_ANALYZER: "가족 조건 분석",
+            cls.RETRIEVER: "행사/날씨/지도 검색",
+            cls.CURATOR: "가족 적합도 큐레이션",
+            cls.PLANNER: "하루 일정 설계",
             cls.RESPONSE_COMPOSER: "응답 정리",
         }
         return mapping.get(role, role)

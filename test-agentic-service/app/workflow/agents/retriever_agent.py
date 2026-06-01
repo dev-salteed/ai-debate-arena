@@ -1,4 +1,4 @@
-"""Retriever for 오늘 뭐해?"""
+"""Retriever for 함께 갈래."""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -25,7 +25,7 @@ def _category_terms(parsed_context: Dict[str, object]) -> List[str]:
     if not keywords:
         keywords = list(parsed_context.get("keywords", []) or [])
     if not keywords:
-        keywords = ["카페", "전시", "체험"]
+        keywords = ["행사", "전시", "체험"]
     return keywords[:5]
 
 
@@ -38,24 +38,31 @@ def _build_queries(parsed_context: Dict[str, object], broaden_search: bool) -> L
     mobility = _normalize_text(str(parsed_context.get("mobility", "상관없음")))
     keywords = _category_terms(parsed_context)
     intent = _normalize_text(str(parsed_context.get("intent", "")))
+    family_type = _normalize_text(str(parsed_context.get("family_type", "general_family")))
+    date_hints = " ".join(list(parsed_context.get("date_hints", []) or []))
+    meal_preference = _normalize_text(str(parsed_context.get("meal_preference", "가족 친화 식당")))
+    access_terms = " ".join(list(parsed_context.get("accessibility_needs", []) or []))
 
     keyword_block = " ".join(keywords[:3])
     queries = [
-        f"{region} {companion} {weather} {time_slot} {keyword_block} 추천".strip(),
-        f"{region} 실내 {keyword_block} 카페 전시 체험 원데이클래스".strip(),
-        f"{region} 운영시간 예약 가능한 {keyword_block} 후기".strip(),
+        f"{region} {date_hints} {companion} {keyword_block} 행사 축제 전시 체험 추천".strip(),
+        f"{region} {date_hints} 날씨 {companion} 가족 나들이".strip(),
+        f"{region} {keyword_block} 지도 대중교통 주차 이동 동선".strip(),
+        f"{region} {keyword_block} 주변 {meal_preference} 가족 식당 카페".strip(),
+        f"{region} {family_type} {access_terms} 실내 행사 박물관 미술관".strip(),
     ]
 
     if intent:
-        queries[0] = f"{region} {intent} 추천".strip()
-        queries[1] = f"{region} {intent} {keyword_block} 실내".strip()
+        queries[0] = f"{region} {intent} 행사 축제 전시 체험 추천".strip()
+        queries[1] = f"{region} {date_hints or intent} 날씨".strip()
+        queries[2] = f"{region} {intent} 지도 대중교통 주변 식당".strip()
 
     if broaden_search:
         queries.extend(
             [
-                f"{region} 오늘 뭐하지 추천".strip(),
-                f"{region} 데이트 혼자 친구 가볼만한 곳".strip(),
-                f"{region} 비 오는 날 실내 놀거리 예약".strip(),
+                f"{region} 가족 나들이 행사 추천".strip(),
+                f"{region} 아이 부모님과 가볼만한 곳 실내".strip(),
+                f"{region} 행사장 주변 가족 식당 지도".strip(),
             ]
         )
     else:
@@ -106,16 +113,20 @@ class RetrieverAgent:
                 parsed_context.get("weather", ""),
                 parsed_context.get("time_slot", ""),
                 parsed_context.get("budget_level", ""),
+                parsed_context.get("family_type", ""),
+                parsed_context.get("meal_preference", ""),
             ]
             if value and value != "상관없음"
         ]
         context_terms.extend(parsed_context.get("keywords", []) or [])
+        context_terms.extend(parsed_context.get("date_hints", []) or [])
+        context_terms.extend(parsed_context.get("accessibility_needs", []) or [])
         prompt_bundle = build_retriever_prompt(parsed_context, queries[0] if queries else "")
 
         retrieval_context = ""
-        retrieval_mode = "direct_context_search"
+        retrieval_mode = "rag_disabled" if not self.enable_rag else "direct_context_search"
         primary_query = queries[0] if queries else ""
-        if primary_query:
+        if primary_query and self.enable_rag:
             try:
                 retrieval_context = invoke_with_tool_calls(
                     system_prompt=str(prompt_bundle["system_prompt"]),
@@ -129,13 +140,15 @@ class RetrieverAgent:
                 self.logger.warning(f"[Retriever fallback] tool calling unavailable: {exc}")
                 retrieval_context = search_with_context(primary_query, max_results=4)
 
-        search_results = search_outing_candidates(
-            queries=queries,
-            max_results_per_query=4 if broaden_search else 3,
-            context_terms=context_terms,
-        )
+        search_results = []
+        if self.enable_rag:
+            search_results = search_outing_candidates(
+                queries=queries,
+                max_results_per_query=4 if broaden_search else 3,
+                context_terms=context_terms,
+            )
 
-        if not search_results and not broaden_search:
+        if self.enable_rag and not search_results and not broaden_search:
             fallback_queries = _build_queries(parsed_context, broaden_search=True)
             search_results = search_outing_candidates(
                 queries=fallback_queries,

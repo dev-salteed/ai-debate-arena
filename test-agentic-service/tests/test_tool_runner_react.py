@@ -52,7 +52,7 @@ class ToolRunnerReactTests(unittest.TestCase):
                 _FakeAIResponse(
                     content="도구 호출 필요",
                     tool_calls=[
-                        {"id": "call-1", "name": "search_web", "args": {"query": "성수 전시 데이트"}}
+                        {"id": "call-1", "name": "search_web", "args": {"query": "서울 근교 부모님 전시 행사"}}
                     ],
                 ),
                 _FakeAIResponse(content='{"recommendations":[{"name":"성수 전시"}],"summary":"검색 근거 반영"}'),
@@ -62,7 +62,7 @@ class ToolRunnerReactTests(unittest.TestCase):
 
         result = invoke_with_tool_calls(
             system_prompt="테스트 시스템 프롬프트",
-            user_prompt="오늘 뭐해 추천",
+            user_prompt="함께 갈래 추천",
             tools=[_FakeTool()],
             logger=logging.getLogger("test_tool_runner_react"),
             max_iterations=3,
@@ -90,7 +90,7 @@ class ToolRunnerReactTests(unittest.TestCase):
 
         final_text, last_observation = invoke_with_tool_calls(
             system_prompt="테스트 시스템 프롬프트",
-            user_prompt="오늘 뭐해 검색",
+            user_prompt="함께 갈래 검색",
             tools=[_FakeTool()],
             logger=logging.getLogger("test_tool_runner_observation"),
             max_iterations=3,

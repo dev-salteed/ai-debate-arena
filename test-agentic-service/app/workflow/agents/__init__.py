@@ -1,4 +1,4 @@
-"""오늘 뭐해? workflow agents."""
+"""함께 갈래 workflow agents."""
 from .context_analyzer_agent import ContextAnalyzerAgent
 from .retriever_agent import RetrieverAgent
 from .curator_agent import CuratorAgent

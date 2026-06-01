@@ -1,4 +1,4 @@
-"""Context analyzer for 오늘 뭐해?"""
+"""Context analyzer for 함께 갈래."""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -31,6 +31,12 @@ _REGION_KEYWORDS = (
     "여의도",
     "해운대",
     "서면",
+    "서울 근교",
+    "경기",
+    "고양",
+    "과천",
+    "용인",
+    "파주",
 )
 
 
@@ -40,6 +46,8 @@ def _normalize_text(text: str) -> str:
 
 def _pick_region(query: str, fallback: str) -> str:
     normalized = _normalize_text(query)
+    if "서울 근교" in normalized:
+        return "서울 근교"
     for keyword in _REGION_KEYWORDS:
         if keyword in normalized:
             return keyword
@@ -48,6 +56,12 @@ def _pick_region(query: str, fallback: str) -> str:
 
 def _pick_companion(query: str, fallback: str) -> str:
     normalized = _normalize_text(query)
+    if any(token in normalized for token in ("3대", "삼대", "할머니", "할아버지")):
+        return "3대 가족"
+    if any(token in normalized for token in ("80대", "70대", "부모님", "어머니", "아버지", "엄마", "아빠", "고령")):
+        return "부모님"
+    if any(token in normalized for token in ("초등", "아이", "자녀", "딸", "아들", "유아", "어린이")):
+        return "아이"
     if any(token in normalized for token in ("썸", "연애", "연인", "커플", "데이트")):
         return "썸"
     if any(token in normalized for token in ("친구", "동행", "약속", "모임")):
@@ -96,7 +110,9 @@ def _pick_budget_level(query: str, fallback: str) -> str:
 
 def _pick_mobility(query: str, fallback: str) -> str:
     normalized = _normalize_text(query)
-    if any(token in normalized for token in ("도보", "걷", "산책", "가까운")):
+    if any(token in normalized for token in ("오래 걷지", "짧은 이동", "무리 없이", "이동 편의", "가까운")):
+        return "도보 위주"
+    if any(token in normalized for token in ("도보", "걷", "산책")):
         return "도보 위주"
     if any(token in normalized for token in ("택시", "차로", "편하게")):
         return "택시 가능"
@@ -122,8 +138,98 @@ def _extract_keywords(query: str) -> List[str]:
         "맛집",
         "실내",
         "예약",
+        "행사",
+        "축제",
+        "박물관",
+        "미술관",
+        "교육",
+        "가족",
     ]
     return [keyword for keyword in candidates if keyword in normalized]
+
+
+def _pick_family_type(query: str, companion: str) -> str:
+    normalized = _normalize_text(query)
+    if any(token in normalized for token in ("80대", "70대", "고령", "부모님", "어머니", "아버지")):
+        return "elderly_parents"
+    if any(token in normalized for token in ("초등", "초등학생")):
+        return "elementary_child"
+    if any(token in normalized for token in ("유아", "미취학", "아기")):
+        return "young_child"
+    if companion == "3대 가족" or any(token in normalized for token in ("3대", "삼대")):
+        return "three_generation"
+    if companion in {"가족", "아이"}:
+        return "family_with_children"
+    return "general_family"
+
+
+def _extract_age_group_hints(query: str) -> List[str]:
+    normalized = _normalize_text(query)
+    hints = []
+    mapping = {
+        "80대": ("80대", "팔순"),
+        "70대": ("70대", "칠순"),
+        "고령자": ("고령", "부모님", "어르신"),
+        "초등학생": ("초등", "초등학생"),
+        "유아": ("유아", "미취학", "아기"),
+        "청소년": ("청소년", "중학생", "고등학생"),
+    }
+    for label, tokens in mapping.items():
+        if any(token in normalized for token in tokens):
+            hints.append(label)
+    return hints
+
+
+def _extract_date_hints(query: str) -> List[str]:
+    normalized = _normalize_text(query)
+    candidates = [
+        "오늘",
+        "내일",
+        "이번 주말",
+        "다음 주말",
+        "이번 주 토요일",
+        "이번 토요일",
+        "토요일",
+        "일요일",
+        "6월",
+        "연휴",
+    ]
+    return [keyword for keyword in candidates if keyword in normalized]
+
+
+def _extract_interest_hints(query: str) -> List[str]:
+    normalized = _normalize_text(query)
+    candidates = ["행사", "축제", "전시", "공연", "체험", "교육", "박물관", "미술관", "과학관", "실내", "야외"]
+    return [keyword for keyword in candidates if keyword in normalized]
+
+
+def _pick_meal_preference(query: str, family_type: str) -> str:
+    normalized = _normalize_text(query)
+    if any(token in normalized for token in ("점심", "런치", "식사")):
+        if family_type == "elderly_parents":
+            return "부모님과 가기 좋은 조용한 점심 식당"
+        if family_type in {"elementary_child", "young_child", "family_with_children"}:
+            return "아이 친화 점심 식당"
+        return "점심 식당"
+    if any(token in normalized for token in ("카페", "간식", "디저트")):
+        return "휴식 가능한 카페"
+    if family_type == "elderly_parents":
+        return "조용한 한식당"
+    if family_type in {"elementary_child", "young_child", "family_with_children"}:
+        return "아이 친화 식당"
+    return "가족 친화 식당"
+
+
+def _extract_accessibility_needs(query: str, family_type: str, mobility: str) -> List[str]:
+    normalized = _normalize_text(query)
+    needs = []
+    if family_type == "elderly_parents":
+        needs.extend(["짧은 이동", "휴식 공간", "계단/경사 확인", "소음 적은 동선"])
+    if family_type in {"elementary_child", "young_child"}:
+        needs.extend(["안전한 동선", "체험 시간 과밀 여부 확인"])
+    if mobility == "도보 위주" or any(token in normalized for token in ("오래 걷지", "무리 없이", "이동 편의")):
+        needs.append("도보 부담 최소화")
+    return list(dict.fromkeys(needs))
 
 
 class ContextAnalyzerAgent:
@@ -160,6 +266,12 @@ class ContextAnalyzerAgent:
         budget_level = _pick_budget_level(user_query, new_state.get("budget_level", "상관없음"))
         mobility = _pick_mobility(user_query, new_state.get("mobility", "상관없음"))
         keywords = _extract_keywords(user_query)
+        family_type = _pick_family_type(user_query, companion)
+        age_group_hints = _extract_age_group_hints(user_query)
+        date_hints = _extract_date_hints(user_query)
+        interest_hints = _extract_interest_hints(user_query)
+        meal_preference = _pick_meal_preference(user_query, family_type)
+        accessibility_needs = _extract_accessibility_needs(user_query, family_type, mobility)
 
         parsed = dict(new_state.get("parsed_context", {}))
         parsed.update(
@@ -172,11 +284,17 @@ class ContextAnalyzerAgent:
                 "budget_level": budget_level,
                 "mobility": mobility,
                 "keywords": keywords,
-                "category_hints": keywords[:5],
+                "category_hints": (interest_hints or keywords or ["행사", "전시", "체험"])[:5],
+                "family_type": family_type,
+                "age_group_hints": age_group_hints,
+                "date_hints": date_hints,
+                "interest_hints": interest_hints,
+                "meal_preference": meal_preference,
+                "accessibility_needs": accessibility_needs,
                 "search_focus": " / ".join(
-                    [value for value in [region, companion, weather, time_slot, budget_level] if value and value != "상관없음"]
+                    [value for value in [region, companion, family_type, weather, time_slot, budget_level] if value and value != "상관없음"]
                 ),
-                "must_have": ["3~5개 추천", "timeline", "route_summary", "booking_links"],
+                "must_have": ["행사 3~5개 추천", "가족 적합도", "식당/카페 제안", "weather_notes", "map_search_hint", "timeline"],
                 "prefer_indoor": weather in {"비", "눈", "흐림"},
                 "prompt_strategy": {
                     "role": str(prompt_bundle["role"]),
@@ -201,7 +319,7 @@ class ContextAnalyzerAgent:
                 "role": self.role,
                 "content": (
                     f"상황 분석 완료: 지역={region}, 동행={companion}, 날씨={weather}, "
-                    f"시간대={time_slot}, 예산={budget_level}, 이동={mobility} | "
+                    f"시간대={time_slot}, 예산={budget_level}, 이동={mobility}, 가족유형={family_type} | "
                     f"role_prompt={prompt_bundle['role']} few_shot={len(prompt_bundle['few_shot_examples'])}"
                 ),
             }
@@ -210,7 +328,7 @@ class ContextAnalyzerAgent:
 
         decision_memory.append(
             "CONTEXT_ANALYZER: "
-            f"region={region}, companion={companion}, weather={weather}, time_slot={time_slot}"
+            f"region={region}, companion={companion}, family_type={family_type}, weather={weather}, time_slot={time_slot}"
         )
         decision_memory.append(
             "CONTEXT_ANALYZER_PROMPT: "

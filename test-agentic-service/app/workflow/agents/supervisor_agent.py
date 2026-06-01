@@ -1,4 +1,4 @@
-"""Supervisor agent for the 오늘 뭐해? graph."""
+"""Supervisor agent for the 함께 갈래 graph."""
 from __future__ import annotations
 
 from workflow.state import AgentType, TodayWhatState
@@ -24,7 +24,8 @@ class SupervisorAgent:
             bool(candidate.get("reservation_url"))
             for candidate in curated_candidates
         )
-        needs_retry = len(curated_candidates) < 3 or not has_booking_link
+        rag_disabled = constraints_memory.get("search_context_mode") == "rag_disabled"
+        needs_retry = (len(curated_candidates) < 3 or not has_booking_link) and not rag_disabled
 
         if current_step == AgentType.CURATOR and needs_retry and retry_attempts < 1:
             constraints_memory["retry_attempts"] = str(retry_attempts + 1)
@@ -39,7 +40,7 @@ class SupervisorAgent:
                 }
             )
         else:
-            constraints_memory.setdefault("broaden_search", "false")
+            constraints_memory["broaden_search"] = "false"
 
         new_state["constraints_memory"] = constraints_memory
         new_state["decision_memory"] = decision_memory[-12:]

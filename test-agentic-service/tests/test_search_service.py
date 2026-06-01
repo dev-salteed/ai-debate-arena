@@ -21,12 +21,12 @@ from retrieval.search_service import (
 class SearchServiceTests(unittest.TestCase):
     @patch("retrieval.search_service.search_with_context")
     def test_outing_context_tool_calls_context_search(self, mock_search_with_context):
-        mock_search_with_context.return_value = "상황형 컨텍스트 결과"
+        mock_search_with_context.return_value = "가족 행사 컨텍스트 결과"
 
-        result = search_outing_context_tool.invoke({"query": "성수 비 오는 날 데이트 추천", "max_results": 4})
+        result = search_outing_context_tool.invoke({"query": "서울 근교 부모님 행사 날씨 지도 식당", "max_results": 4})
 
-        mock_search_with_context.assert_called_once_with(query="성수 비 오는 날 데이트 추천", max_results=4)
-        self.assertEqual(result, "상황형 컨텍스트 결과")
+        mock_search_with_context.assert_called_once_with(query="서울 근교 부모님 행사 날씨 지도 식당", max_results=4)
+        self.assertEqual(result, "가족 행사 컨텍스트 결과")
 
     def test_dedupe_results_prefers_higher_score_duplicate(self):
         deduped = dedupe_results(
@@ -43,18 +43,18 @@ class SearchServiceTests(unittest.TestCase):
     def test_search_outing_candidates_merges_and_dedupes_queries(self, mock_search_web):
         mock_search_web.side_effect = [
             [
-                {"title": "성수 전시", "body": "실내 데이트", "href": "https://example.com/a"},
-                {"title": "성수 카페", "body": "조용한 카페", "href": "https://example.com/b"},
+                {"title": "서울 근교 전시", "body": "부모님과 실내 행사", "href": "https://example.com/a"},
+                {"title": "서울 근교 식당", "body": "가족 점심 식당", "href": "https://example.com/b"},
             ],
             [
-                {"title": "성수 전시", "body": "실내 데이트", "href": "https://example.com/a?utm_source=dup"},
+                {"title": "서울 근교 전시", "body": "부모님과 실내 행사", "href": "https://example.com/a?utm_source=dup"},
             ],
         ]
 
         results = search_outing_candidates(
-            queries=["성수 전시 추천", "성수 카페 추천"],
+            queries=["서울 근교 부모님 행사 추천", "서울 근교 가족 식당 추천"],
             max_results_per_query=3,
-            context_terms=["성수", "데이트", "비"],
+            context_terms=["서울 근교", "부모님", "비"],
         )
 
         self.assertEqual(len(results), 2)
@@ -65,7 +65,7 @@ class SearchServiceTests(unittest.TestCase):
     def test_web_mode_uses_web_results(self, mock_retrieve_with_vector, mock_search_web):
         with patch.dict(os.environ, {"RAG_MODE": "web"}, clear=False):
             mock_search_web.return_value = [{"title": "웹 결과", "body": "본문", "href": "https://example.com"}]
-            context = search_with_context("성수 데이트", max_results=3)
+            context = search_with_context("서울 근교 부모님 행사", max_results=3)
 
         mock_retrieve_with_vector.assert_not_called()
         self.assertIn("웹 검색 결과", context)

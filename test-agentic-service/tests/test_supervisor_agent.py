@@ -13,15 +13,15 @@ from workflow.state import AgentType
 
 def make_state(**overrides):
     base = {
-        "user_query": "비 오는 날 성수에서 데이트 뭐해?",
-        "region": "성수",
-        "companion": "썸",
+        "user_query": "80대 부모님과 서울 근교 행사 추천해줘",
+        "region": "서울 근교",
+        "companion": "부모님",
         "weather": "비",
         "time_slot": "저녁",
         "budget_level": "보통",
         "mobility": "대중교통",
-        "parsed_context": {"region": "성수", "weather": "비"},
-        "search_queries": ["성수 실내 데이트 추천"],
+        "parsed_context": {"region": "서울 근교", "weather": "비"},
+        "search_queries": ["서울 근교 부모님 행사 추천"],
         "raw_search_results": [],
         "curated_candidates": [],
         "final_plan": {},
