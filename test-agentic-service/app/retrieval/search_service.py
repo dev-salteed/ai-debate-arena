@@ -1,12 +1,14 @@
 """함께 갈래 검색/추천용 DuckDuckGo/RAG retrieval helpers."""
 from __future__ import annotations
 
+import base64
+import binascii
 import logging
 import os
 import re
 import time
 from typing import Dict, Iterable, List, Sequence
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qs, parse_qsl, quote_plus, urlencode, urlsplit, urlunsplit
 
 from duckduckgo_search import DDGS
 from langchain_core.tools import tool
@@ -301,9 +303,86 @@ def dedupe_results(results: Sequence[Dict[str, str]]) -> List[Dict[str, str]]:
     )
 
 
+def _decode_bing_redirect(href: str) -> str:
+    """Bing 검색 결과의 `bing.com/ck/a?...&u=a1<base64>` 리다이렉트 URL을 원본 URL로 복원."""
+    if not href:
+        return ""
+    try:
+        parts = urlsplit(href)
+        if "bing.com" not in parts.netloc.lower() or "/ck/" not in parts.path:
+            return href
+        params = parse_qs(parts.query)
+        encoded = (params.get("u") or [""])[0]
+        if not encoded:
+            return href
+        if encoded.startswith(("a1", "a2")):
+            encoded = encoded[2:]
+        padding = "=" * (-len(encoded) % 4)
+        decoded = base64.urlsafe_b64decode(encoded + padding).decode("utf-8", errors="ignore")
+        return decoded or href
+    except (binascii.Error, ValueError, UnicodeDecodeError):
+        return href
+
+
+def _search_bing(query: str, max_results: int = 5, timeout: int = 12) -> List[Dict[str, str]]:
+    """Bing HTML 검색 fallback. DuckDuckGo가 차단/타임아웃된 환경용."""
+    try:
+        from bs4 import BeautifulSoup  # local import to keep optional
+    except ImportError:
+        logger.warning("[함께 갈래 Bing fallback] beautifulsoup4 미설치")
+        return []
+
+    try:
+        import primp  # type: ignore  # DDGS 의존성으로 함께 설치됨
+    except ImportError:
+        logger.warning("[함께 갈래 Bing fallback] primp 미설치")
+        return []
+
+    url = (
+        f"https://www.bing.com/search?q={quote_plus(query)}"
+        f"&setlang=ko&cc=KR&count={max_results * 2}"
+    )
+
+    try:
+        client = primp.Client(impersonate="chrome_124", timeout=timeout)
+        response = client.get(url)
+        if response.status_code != 200:
+            logger.warning(
+                f"[함께 갈래 Bing 검색 비정상 응답] query={query}, status={response.status_code}"
+            )
+            return []
+        html = response.text
+    except Exception as exc:  # pragma: no cover - network failure path
+        logger.error(f"[함께 갈래 Bing 검색 오류] query={query}, error={exc}")
+        return []
+
+    soup = BeautifulSoup(html, "html.parser")
+    results: List[Dict[str, str]] = []
+    for item in soup.select("li.b_algo"):
+        anchor = item.select_one("h2 a")
+        if not anchor:
+            continue
+        title = anchor.get_text(strip=True)
+        href = _decode_bing_redirect(anchor.get("href", ""))
+        body_node = item.select_one(".b_caption p") or item.select_one("p")
+        body = body_node.get_text(" ", strip=True) if body_node else ""
+        if not title and not body:
+            continue
+        results.append({"title": title, "body": body, "href": href})
+        if len(results) >= max_results:
+            break
+
+    return results
+
+
+def _ddg_disabled() -> bool:
+    flag = os.getenv("DISABLE_DDG", "").strip().lower()
+    return flag in {"1", "true", "yes", "on"}
+
+
 def search_web(query: str, max_results: int = 5, retry: int = 2) -> List[Dict[str, str]]:
     """
-    DuckDuckGo를 사용하여 웹 검색한다.
+    웹 검색을 수행한다. DuckDuckGo를 우선 시도하고, 실패 시 Bing HTML로 fallback.
 
     Returns:
         [{"title": "...", "body": "...", "href": "..."}]
@@ -314,37 +393,51 @@ def search_web(query: str, max_results: int = 5, retry: int = 2) -> List[Dict[st
 
     logger.info(f"[함께 갈래 검색 시작] query={query}, max_results={max_results}")
 
-    for attempt in range(retry + 1):
-        try:
-            if attempt > 0:
-                delay = 2**attempt
-                logger.info(f"[함께 갈래 검색 재시도] attempt={attempt}/{retry}, delay={delay}s")
-                time.sleep(delay)
+    if _ddg_disabled():
+        logger.info(f"[함께 갈래 검색] DISABLE_DDG=true → Bing fallback 직행 query={query}")
+    else:
+        for attempt in range(retry + 1):
+            try:
+                if attempt > 0:
+                    delay = 2**attempt
+                    logger.info(f"[함께 갈래 검색 재시도] attempt={attempt}/{retry}, delay={delay}s")
+                    time.sleep(delay)
 
-            with DDGS() as ddgs:
-                results = list(ddgs.text(query, max_results=max_results))
+                with DDGS(timeout=15) as ddgs:
+                    results = list(ddgs.text(query, max_results=max_results))
 
-            formatted_results: List[Dict[str, str]] = []
-            for result in results:
-                formatted_results.append(
-                    {
-                        "title": _normalize_whitespace(str(result.get("title", ""))),
-                        "body": _normalize_whitespace(str(result.get("body", "") or result.get("snippet", ""))),
-                        "href": _normalize_whitespace(str(result.get("href", "") or result.get("url", ""))),
-                    }
+                formatted_results: List[Dict[str, str]] = []
+                for result in results:
+                    formatted_results.append(
+                        {
+                            "title": _normalize_whitespace(str(result.get("title", ""))),
+                            "body": _normalize_whitespace(str(result.get("body", "") or result.get("snippet", ""))),
+                            "href": _normalize_whitespace(str(result.get("href", "") or result.get("url", ""))),
+                        }
+                    )
+
+                if formatted_results:
+                    logger.info(f"[함께 갈래 검색 완료] query={query}, results={len(formatted_results)}")
+                    return formatted_results
+
+                logger.warning(f"[함께 갈래 검색 빈 결과] query={query}, attempt={attempt} → Bing fallback 시도")
+                break
+            except Exception as exc:  # pragma: no cover - network failure path
+                error_msg = str(exc)
+                if "Ratelimit" in error_msg and attempt < retry:
+                    logger.warning(f"[함께 갈래 검색 RateLimit] retrying query={query}")
+                    continue
+                logger.warning(
+                    f"[함께 갈래 검색 오류] query={query}, error={error_msg} → Bing fallback 시도"
                 )
+                break
 
-            logger.info(f"[함께 갈래 검색 완료] query={query}, results={len(formatted_results)}")
-            return formatted_results
-        except Exception as exc:  # pragma: no cover - network failure path
-            error_msg = str(exc)
-            if "Ratelimit" in error_msg and attempt < retry:
-                logger.warning(f"[함께 갈래 검색 RateLimit] retrying query={query}")
-                continue
-            logger.error(f"[함께 갈래 검색 오류] query={query}, error={error_msg}")
-            return []
+    bing_results = _search_bing(query, max_results=max_results)
+    if bing_results:
+        logger.info(f"[함께 갈래 Bing fallback 완료] query={query}, results={len(bing_results)}")
+        return bing_results
 
-    logger.error(f"[함께 갈래 검색 실패] query={query}")
+    logger.error(f"[함께 갈래 검색 실패] query={query} (DDG + Bing 모두 실패)")
     return []
 
 
